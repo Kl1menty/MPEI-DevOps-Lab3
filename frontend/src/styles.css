@@ -7,6 +7,7 @@
   --ink: #151411;
   --rule: #24211b;
   --grain: url('./grain.png');
+  --paper-wear: url('./paper-wear.png');
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -17,6 +18,8 @@ body {
   background-color: #151411;
   background-image: var(--grain), radial-gradient(ellipse at 48% 30%, #33312b, #0d0d0b 75%);
 }
+
+#app { display: flow-root; }
 
 button, select { font: inherit; color: inherit; }
 
@@ -32,15 +35,17 @@ button, select { font: inherit; color: inherit; }
 }
 
 .poster {
+  --frame-gap: clamp(12px, 3dvh, 32px);
   position: relative;
   isolation: isolate;
   container-type: inline-size;
   display: grid;
   grid-template-columns: 35% minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   width: min(calc(100% - 64px), 1500px);
-  min-height: max(740px, calc(100dvh - 64px));
-  margin: 32px auto;
-  padding: clamp(21px, 3vw, 48px);
+  height: max(480px, calc(100dvh - 2 * var(--frame-gap)));
+  margin: var(--frame-gap) auto;
+  padding: clamp(16px, min(3vw, 4.6dvh), 48px);
   border: 1px solid #ece8da;
   border-radius: 1px 8px 19px 18px;
   background-color: var(--paper);
@@ -53,7 +58,7 @@ button, select { font: inherit; color: inherit; }
 
 .poster::before {
   position: absolute;
-  z-index: 2;
+  z-index: 0;
   inset: 0;
   border: 4px solid #433b2c26;
   border-radius: inherit;
@@ -65,24 +70,103 @@ button, select { font: inherit; color: inherit; }
   content: '';
 }
 
+.poster::after {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: var(--paper-wear) center / 100% 100% no-repeat;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  content: '';
+}
+
+.chalk-layer { position: absolute; z-index: 1; inset: 0; overflow: clip; pointer-events: none; }
+.sidebar, .map-pane { position: relative; z-index: 2; }
+
+.chalk-character {
+  position: absolute;
+  display: block;
+  aspect-ratio: var(--chalk-ratio, 1);
+  padding: 0;
+  border: 0;
+  appearance: none;
+  background: transparent;
+  transform: translate(-50%, -50%) rotate(var(--chalk-angle));
+  user-select: none;
+}
+
+.chalk-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--chalk-art) center / contain no-repeat;
+  opacity: var(--chalk-opacity);
+}
+
+.chalk-frog { --chalk-art: url('./chalk-frog.webp'); --chalk-ratio: 554 / 397; }
+.chalk-egg { --chalk-art: url('./chalk-egg.webp'); --chalk-ratio: 299 / 428; }
+.chalk-slug { --chalk-art: url('./chalk-slug.webp'); --chalk-ratio: 456 / 410; }
+.chalk-fish { --chalk-art: url('./chalk-fish.webp'); --chalk-ratio: 418 / 525; }
+.chalk-cat { --chalk-art: url('./chalk-cat.webp'); --chalk-ratio: 353 / 444; }
+
+.chalk-layer-editing .chalk-character { pointer-events: auto; cursor: grab; touch-action: none; }
+.chalk-layer-editing .chalk-character:active { cursor: grabbing; }
+.chalk-layer-editing .chalk-selected, .chalk-character:focus-visible { outline: 1px dashed var(--ink); outline-offset: 3px; }
+
+.chalk-editor {
+  position: fixed;
+  z-index: 6;
+  right: 12px;
+  bottom: 8px;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  font-size: .82rem;
+}
+
+.chalk-editor button, .chalk-settings select {
+  padding: 5px 9px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+}
+
+.chalk-editor button { cursor: pointer; }
+.chalk-editor .chalk-toggle { border-color: var(--paper); background: var(--ink); color: var(--paper); }
+
+.chalk-settings {
+  display: grid;
+  gap: 8px;
+  width: min(290px, calc(100vw - 24px));
+  padding: 12px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  box-shadow: 2px 3px 0 var(--ink);
+}
+
+.chalk-choice { display: grid; gap: 4px; }
+.chalk-slider { display: grid; grid-template-columns: 103px minmax(0, 1fr); align-items: center; }
+.chalk-slider input { width: 100%; margin: 0; accent-color: var(--ink); }
+.chalk-message { margin: 0; }
+
 .sidebar {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   min-width: 0;
-  padding: clamp(25px, 3.25vw, 54px) clamp(15px, 1.5vw, 27px) 14px 0;
+  padding: clamp(12px, min(3.25vw, 4.8dvh), 54px) clamp(15px, 1.5vw, 27px) 10px 0;
   border-right: 2px solid var(--rule);
 }
 
 .masthead {
-  padding-block: clamp(17px, 2.4vw, 38px) clamp(15px, 1.6vw, 26px);
+  padding-block: clamp(12px, min(2.4vw, 3.4dvh), 38px) clamp(10px, min(1.6vw, 2.3dvh), 26px);
   border-block: 2px solid var(--rule);
 }
 
 .masthead h1 {
   margin: 0;
   font-family: 'Roboto Condensed Variable', 'Arial Narrow', sans-serif;
-  font-size: clamp(3rem, 9.7cqw, 9.6rem);
+  font-size: clamp(3rem, min(9.7cqw, 14.7dvh), 9.6rem);
   font-weight: 900;
   line-height: .93;
   letter-spacing: -.037em;
@@ -91,12 +175,19 @@ button, select { font: inherit; color: inherit; }
   transform-origin: left center;
 }
 
-.masthead h1 span { display: block; white-space: nowrap; }
+.masthead h1 span {
+  display: block;
+  width: max-content;
+  background: var(--grain), linear-gradient(var(--ink), var(--ink));
+  background-clip: text;
+  color: transparent;
+  white-space: nowrap;
+}
 .masthead h1 span:first-child { transform: scaleX(1.23); transform-origin: left; }
 
 .masthead p {
-  margin: clamp(13px, 1.9vw, 28px) 0 0;
-  font-size: clamp(1.1rem, 2.45cqw, 2.4rem);
+  margin: clamp(8px, min(1.9vw, 2.7dvh), 28px) 0 0;
+  font-size: clamp(1.1rem, min(2.45cqw, 3.6dvh), 2.4rem);
   font-weight: 600;
   line-height: 1.16;
   letter-spacing: .055em;
@@ -105,20 +196,20 @@ button, select { font: inherit; color: inherit; }
 .filter-area {
   position: relative;
   align-content: center;
-  padding-top: clamp(15px, 2vw, 32px);
+  padding-top: clamp(8px, min(2vw, 2.5dvh), 32px);
 }
 
 .date-control { position: relative; display: block; }
 
 .date-control select {
   width: 100%;
-  min-height: 64px;
+  min-height: clamp(42px, 7.1dvh, 64px);
   padding: 9px 47px 10px clamp(14px, 1.65vw, 25px);
   border: 3px solid var(--ink);
   border-radius: 2px 1px 3px 1px;
   appearance: none;
   background: #fffcf242;
-  font-size: clamp(1.1rem, 2.1cqw, 2.15rem);
+  font-size: clamp(1.05rem, min(2.1cqw, 3.2dvh), 2.15rem);
   font-weight: 600;
   line-height: 1.2;
   cursor: pointer;
@@ -154,7 +245,7 @@ button, select { font: inherit; color: inherit; }
   grid-template-columns: auto repeat(3, minmax(18px, 1fr)) auto;
   align-items: center;
   gap: clamp(7px, 1.3vw, 20px);
-  padding-top: clamp(16px, 2.1vw, 32px);
+  padding-top: clamp(10px, min(2.1vw, 2.7dvh), 32px);
   border-top: 2px solid var(--rule);
   font-size: clamp(.72rem, 1.6cqw, 1.45rem);
   font-weight: 600;
@@ -174,24 +265,26 @@ button, select { font: inherit; color: inherit; }
   table-layout: fixed;
   border-collapse: collapse;
   text-align: center;
+  color: #101010;
 }
 
 .time-column { width: 13%; }
 
 .heatmap thead {
-  height: clamp(43px, 3.7vw, 57px);
-  border-bottom: 2px solid var(--rule);
-  font-size: clamp(1rem, 2.4cqw, 2.2rem);
+  height: clamp(32px, min(3.7vw, 5.5dvh), 57px);
+  border-bottom: 2px solid currentColor;
+  font-size: clamp(1rem, min(2.4cqw, 4dvh), 2.2rem);
 }
 
-.heatmap thead th { vertical-align: top; padding: 0 0 7px; }
+.heatmap thead th { vertical-align: top; padding: 0 0 4px; }
 .heatmap tbody::before { display: table-row; height: 6px; content: ''; }
 
 .heatmap tbody th {
   position: relative;
   padding: 0;
   text-align: start;
-  font-size: clamp(.8rem, 2.05cqw, 1.85rem);
+  font-size: clamp(.75rem, min(2.05cqw, 3.1dvh), 1.85rem);
+  line-height: 1;
   white-space: nowrap;
 }
 
@@ -201,9 +294,9 @@ button, select { font: inherit; color: inherit; }
   display: grid;
   place-items: center;
   width: min(85%, 102px);
-  height: clamp(22px, 2.1vw, 34px);
+  height: clamp(13px, 2.65dvh, 34px);
   margin: auto;
-  padding: 3px 0;
+  padding: 2px 0;
   border: 0;
   background: transparent;
   cursor: crosshair;
@@ -215,16 +308,16 @@ button, select { font: inherit; color: inherit; }
   display: block;
   width: 77%;
   height: 72%;
-  min-height: 12px;
-  border: 1.5px solid var(--ink);
+  min-height: 8px;
+  border: 2px solid #101010;
   border-radius: 1px 0 1px 1px;
 }
 
-.tone-0 { background: #fffef533; }
-.tone-1 { background: radial-gradient(circle, #574f427a 20%, transparent 32%) 0 0 / 3px 3px, #eee9df; }
-.tone-2 { background: radial-gradient(circle, #322a20bd 27%, transparent 39%) 0 0 / 3px 3px, #ded8cb; }
-.tone-3 { background: var(--grain), repeating-linear-gradient(-50deg, #555047 0 1px, #24211c 1px 2px); }
-.tone-4 { background: var(--grain), #181612; }
+.tone-0 { background: #f5f2ea; }
+.tone-1 { background: radial-gradient(circle, #606060 20%, transparent 34%) 0 0 / 3px 3px, #e3e3e3; }
+.tone-2 { background: radial-gradient(circle, #252525 27%, transparent 40%) 0 0 / 3px 3px, #a6a6a6; }
+.tone-3 { background: repeating-linear-gradient(-50deg, #666 0 1px, #252525 1px 2px); }
+.tone-4 { background: #151515; }
 
 .cell-active .cell-mark, .cell:focus-visible .cell-mark {
   background: var(--paper);
@@ -265,14 +358,17 @@ button, select { font: inherit; color: inherit; }
 .tooltip-below { transform: none; }
 .tooltip-below::before { top: auto; bottom: calc(100% - 1px); transform: skewX(35deg) rotate(180deg); }
 
+@media (forced-colors: active) {
+  .masthead h1 span { background: none; color: CanvasText; }
+}
+
 @media (max-width: 900px) {
-  .poster { width: calc(100% - 40px); margin-block: 20px; min-height: max(720px, calc(100dvh - 40px)); }
-  .date-control select { min-height: 53px; }
+  .poster { width: calc(100% - 40px); }
 }
 
 @media (max-width: 690px) {
-  .poster { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-block: 12px; width: calc(100% - 24px); padding: 20px; clip-path: polygon(6% 0, 100% 0, 100% 100%, 0 100%, 0 2%); }
-  .sidebar { gap: 17px; border-right: 0; padding: 0; }
+  .poster { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; gap: 24px; margin-block: 12px; width: calc(100% - 24px); height: auto; padding: 20px; clip-path: polygon(6% 0, 100% 0, 100% 100%, 0 100%, 0 2%); }
+  .sidebar { grid-template-rows: auto auto auto; gap: 17px; border-right: 0; padding: 0; }
   .masthead { padding: 15px 0 14px; }
   .masthead h1 { font-size: clamp(3.5rem, 13.3cqw, 5.7rem); }
   .masthead p { margin-top: 10px; }
@@ -283,6 +379,6 @@ button, select { font: inherit; color: inherit; }
   .heatmap { min-width: 290px; }
   .heatmap thead { height: 35px; }
   .time-column { width: 16%; }
-  .cell { width: 93%; }
-  .cell-mark { width: 82%; }
+  .cell { width: 93%; height: 22px; }
+  .cell-mark { width: 82%; min-height: 12px; }
 }
