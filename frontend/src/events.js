@@ -58,7 +58,7 @@ function toMoscowSlot(event) {
     id: event.id,
     title: event.title,
     startsAt: event.starts_at,
-    month: `${parts.year}-${parts.month}`,
+    month: `${parts.year.padStart(4, '0')}-${parts.month}`,
     hour: Number(parts.hour),
     day: DAY_INDEX[parts.weekday],
   }
@@ -117,10 +117,17 @@ export function createEvent(event) {
   })
 }
 
+function calendarDate(year, month, day, hour = 0, minute = 0) {
+  const date = new Date(0)
+  date.setUTCFullYear(year, month, day)
+  date.setUTCHours(hour, minute)
+  return date
+}
+
 export function makeRandomEvents({ artists, venues, genres }, requestedMonth) {
   const now = Object.fromEntries(moscowTime.formatToParts(new Date()).map(({ type, value }) => [type, value]))
   const [year, month] = (requestedMonth || `${now.year}-${now.month}`).split('-').map(Number)
-  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  const daysInMonth = calendarDate(year, month, 0).getUTCDate()
   const random = size => Math.floor(Math.random() * size)
   const choose = items => items[random(items.length)]
   const timestamp = date => `${date.toISOString().slice(0, 19)}+03:00`
@@ -130,7 +137,7 @@ export function makeRandomEvents({ artists, venues, genres }, requestedMonth) {
     const date = 1 + random(daysInMonth)
     const hour = 9 + random(13)
     const minutes = 15 * random(4)
-    const start = new Date(Date.UTC(year, month - 1, date, hour, minutes))
+    const start = calendarDate(year, month - 1, date, hour, minutes)
     const end = new Date(start.getTime() + (60 + 30 * random(3)) * 60000)
 
     return {
