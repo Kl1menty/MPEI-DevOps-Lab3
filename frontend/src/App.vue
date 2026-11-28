@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import EventManager from './EventManager.vue'
 import { buildHeatmap, days, eventCount, fetchEventSlots, formatHour, monthLabel } from './events'
 import { clampChalk, newChalkLayout, readChalkLayout, saveChalkLayout } from './chalk'
 
@@ -32,9 +33,13 @@ async function loadEvents() {
   error.value = false
 
   try {
-    slots.value = await fetchEventSlots(controller.signal)
+    const events = await fetchEventSlots(controller.signal)
+    if (request === controller) {
+      slots.value = events
+      if (activeMonth.value && !months.value.includes(activeMonth.value)) activeMonth.value = ''
+    }
   } catch (failure) {
-    if (failure.name !== 'AbortError') error.value = true
+    if (request === controller && failure.name !== 'AbortError') error.value = true
   } finally {
     if (request === controller) loading.value = false
   }
@@ -261,6 +266,8 @@ onBeforeUnmount(() => request?.abort())
       </div>
     </Teleport>
   </main>
+
+  <EventManager :events="slots" :month="activeMonth" :loading="loading" :load-error="error" @opened="closeTooltip" @refresh="loadEvents" />
 
   <div class="chalk-editor">
     <section v-if="editingChalk" id="chalk-settings" class="chalk-settings" aria-label="Настройки фона">
