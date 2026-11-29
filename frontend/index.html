@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>Moscow Events — генератор бронирований</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1220; --panel: #121d30; --panel2: #17243a;
+      --line: #263650; --text: #edf3fc; --muted: #9aabc3;
+      --blue: #70a7ff; --green: #43d6a0; --red: #ff777e;
+      --amber: #ffc66d; --radius: 16px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: radial-gradient(ellipse at 10% 0%, #172b4c 0, transparent 38%), var(--bg); color: var(--text); }
+    .shell { width: min(1180px, calc(100% - 36px)); margin: 0 auto; padding: 34px 0 56px; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:18px; margin-bottom:28px; }
+    .brand { display:flex; align-items:center; gap:13px; }
+    .logo { width:44px; height:44px; border-radius:14px; display:grid; place-items:center; background:linear-gradient(135deg,#70a7ff,#8b7bff); color:#091324; font-weight:900; font-size:20px; }
+    h1 { font-size:clamp(22px,3vw,30px); margin:0; letter-spacing:-.7px; }
+    .subtitle { color:var(--muted); font-size:13px; margin-top:4px; }
+    .connection { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; border:1px solid var(--line); background:#101a2b; padding:9px 12px; border-radius:999px; }
+    .dot { width:8px; height:8px; background:var(--amber); border-radius:50%; }
+    .dot.ok { background:var(--green); box-shadow:0 0 10px #43d6a077; }
+    .layout { display:grid; grid-template-columns: minmax(0,1.05fr) minmax(0,.95fr); gap:18px; align-items:start; }
+    .card { background:linear-gradient(180deg,rgba(23,36,58,.97),rgba(18,29,48,.97)); border:1px solid var(--line); border-radius:var(--radius); padding:22px; box-shadow:0 12px 35px #0002; }
+    .card + .card { margin-top:18px; }
+    .card h2 { font-size:16px; margin:0 0 18px; letter-spacing:-.2px; }
+    .section-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:15px; }
+    .section-head h2 { margin:0; }
+    .muted { color:var(--muted); }
+    .small { font-size:12px; }
+    .fields { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .field { display:flex; flex-direction:column; gap:7px; }
+    .field.full { grid-column:1/-1; }
+    label { color:#b9c8dc; font-size:12px; font-weight:600; }
+    input, select { width:100%; min-height:43px; border:1px solid #344763; border-radius:10px; padding:10px 12px; background:#0d1728; color:var(--text); outline:none; font:inherit; }
+    input:focus,select:focus { border-color:var(--blue); box-shadow:0 0 0 3px #70a7ff20; }
+    input:disabled,button:disabled { opacity:.5; cursor:not-allowed; }
+    .hint { color:var(--muted); font-size:11px; line-height:1.45; }
+    button { border:0; border-radius:10px; padding:10px 14px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; transition:.15s ease; }
+    button:hover:not(:disabled) { transform:translateY(-1px); filter:brightness(1.08); }
+    .primary { background:var(--blue); color:#081426; }
+    .secondary { background:#263954; color:#e4edfb; border:1px solid #3a5273; }
+    .danger { background:#542b3a; color:#ffc0c3; border:1px solid #814253; }
+    .actions { display:flex; gap:9px; flex-wrap:wrap; margin-top:18px; }
+    .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+    .stat { background:#0e192a; border:1px solid var(--line); border-radius:12px; padding:13px; min-width:0; }
+    .stat .value { font-size:25px; font-weight:800; letter-spacing:-1px; }
+    .stat .name { color:var(--muted); font-size:11px; margin-top:4px; }
+    .progress-wrap { margin-top:18px; }
+    .progress-label { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:8px; }
+    .track { height:9px; background:#0a1423; border:1px solid var(--line); border-radius:99px; overflow:hidden; }
+    .bar { width:0%; height:100%; background:linear-gradient(90deg,#70a7ff,#43d6a0); transition:width .2s; }
+    .event-list { display:flex; flex-direction:column; gap:9px; max-height:330px; overflow:auto; }
+    .event { display:flex; justify-content:space-between; gap:12px; padding:12px; background:#0e192a; border:1px solid var(--line); border-radius:11px; }
+    .event-title { font-size:13px; font-weight:700; line-height:1.4; }
+    .event-meta { color:var(--muted); font-size:11px; margin-top:5px; }
+    .tickets { white-space:nowrap; text-align:right; font-size:13px; font-weight:800; color:var(--green); }
+    .tickets.low { color:var(--amber); }
+    .log { height:300px; overflow:auto; background:#091321; border:1px solid var(--line); border-radius:11px; padding:10px; font:11px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace; }
+    .log-row { display:grid; grid-template-columns:65px 54px 1fr; gap:8px; padding:4px 2px; border-bottom:1px solid #1b2a40; overflow-wrap:anywhere; }
+    .log-time { color:#7186a4; } .log-ok { color:var(--green); } .log-error { color:var(--red); } .log-warn { color:var(--amber); } .log-info { color:var(--blue); }
+    .empty { color:var(--muted); font-size:12px; text-align:center; padding:28px 10px; }
+    .footer-note { margin-top:22px; color:#73849d; font-size:11px; text-align:center; }
+    @media(max-width:850px) { .layout { grid-template-columns:1fr; } }
+    @media(max-width:520px) { .shell { width:calc(100% - 22px); padding-top:22px; } header { align-items:flex-start; flex-direction:column; } .fields { grid-template-columns:1fr; } .field.full { grid-column:auto; } .stats { grid-template-columns:repeat(2,1fr); } .card { padding:16px; } }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <div class="logo">ME</div>
+      <div>
+        <h1>Moscow Events</h1>
+        <div class="subtitle">Панель генерации тестовых бронирований</div>
+      </div>
+    </div>
+    <div class="connection"><span class="dot" id="connectionDot"></span><span id="connectionText">Проверка API…</span></div>
+  </header>
+
+  <main class="layout">
+    <div>
+      <section class="card">
+        <h2>Параметры генерации</h2>
+        <div class="fields">
+          <div class="field full">
+            <label for="requestCount">Количество бронирований</label>
+            <input id="requestCount" type="number" min="1" max="10000" value="20">
+            <span class="hint">Число POST-запросов, которые генератор попытается выполнить.</span>
+          </div>
+          <div class="field">
+            <label for="quantityMin">Билетов от</label>
+            <input id="quantityMin" type="number" min="1" max="1000" value="1">
+          </div>
+          <div class="field">
+            <label for="quantityMax">Билетов до</label>
+            <input id="quantityMax" type="number" min="1" max="1000" value="3">
+          </div>
+          <div class="field full">
+            <label for="cancelPercent">Доля бронирований для отмены: <strong id="percentValue">20%</strong></label>
+            <input id="cancelPercent" type="range" min="0" max="100" step="1" value="20">
+            <span class="hint">Процент рассчитывается от количества успешно созданных броней. Отмена выполняется после завершения генерации.</span>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="primary" id="startBtn">Запустить генерацию</button>
+          <button class="secondary" id="refreshBtn">Обновить события</button>
+          <button class="danger" id="clearBtn">Очистить журнал</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>Прогресс выполнения</h2>
+          <span class="muted small" id="runState">Ожидание запуска</span>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="value" id="createdCount">0</div><div class="name">Создано</div></div>
+          <div class="stat"><div class="value" id="errorCount">0</div><div class="name">Ошибки</div></div>
+          <div class="stat"><div class="value" id="cancelledCount">0</div><div class="name">Отменено</div></div>
+          <div class="stat"><div class="value" id="remainingCount">0</div><div class="name">Осталось запросов</div></div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-label"><span id="progressText">Ожидание</span><strong id="progressPercent">0%</strong></div>
+          <div class="track"><div class="bar" id="progressBar"></div></div>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <div class="section-head">
+          <h2>Опубликованные события</h2>
+          <span class="muted small" id="eventCount">Не загружены</span>
+        </div>
+        <div class="event-list" id="eventList"><div class="empty">Нажмите «Обновить события», чтобы загрузить список.</div></div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>Журнал операций</h2>
+          <span class="muted small" id="logCount">0 записей</span>
+        </div>
+        <div class="log" id="log"><div class="empty">Здесь появятся результаты запросов к API.</div></div>
+      </section>
+    </div>
+  </main>
+  <div class="footer-note">Frontend: HTML + CSS + Vanilla JS · NGINX reverse proxy · Docker Compose</div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const API = "/api/v1";
+  const $ = (id) => document.getElementById(id);
+  let events = [];
+  let running = false;
+  let logEntries = [];
+  let stats = { created: 0, errors: 0, cancelled: 0, completed: 0, target: 0 };
+
+  function log(type, message) {
+    const time = new Date().toLocaleTimeString("ru-RU");
+    logEntries.push({ time, type, message });
+    const row = document.createElement("div");
+    row.className = "log-row";
+    const t = document.createElement("span");
+    t.className = "log-time"; t.textContent = time;
+    const tag = document.createElement("span");
+    tag.className = "log-" + type;
+    tag.textContent = ({ok:"УСПЕХ", error:"ОШИБКА", warn:"ВНИМАНИЕ", info:"ИНФО"})[type] || "ИНФО";
+    const msg = document.createElement("span");
+    msg.textContent = message;
+    row.append(t, tag, msg);
+    if (logEntries.length === 1) $("log").replaceChildren();
+    $("log").append(row);
+    $("log").scrollTop = $("log").scrollHeight;
+    $("logCount").textContent = logEntries.length + " записей";
+  }
+
+  function setConnection(ok, text) {
+    $("connectionDot").classList.toggle("ok", ok);
+    $("connectionText").textContent = text;
+  }
+
+  async function api(path, options = {}) {
+    const response = await fetch(API + path, {
+      ...options,
+      headers: { "Content-Type": "application/json", ...(options.headers || {}) }
+    });
+    let body = null;
+    const raw = await response.text();
+    try { body = raw ? JSON.parse(raw) : null; } catch { body = { detail: raw }; }
+    if (!response.ok) {
+      const detail = body?.detail || body?.message || body?.error?.message || body?.code || raw || response.statusText;
+      const error = new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+      error.status = response.status;
+      error.body = body;
+      throw error;
+    }
+    return body;
+  }
+
+  function extractEvents(payload) {
+    if (Array.isArray(payload)) return payload;
+    for (const key of ["items", "events", "results", "data"]) {
+      if (Array.isArray(payload?.[key])) return payload[key];
+      if (Array.isArray(payload?.[key]?.items)) return payload[key].items;
+    }
+    return [];
+  }
+
+  async function loadEvents() {
+    $("refreshBtn").disabled = true;
+    try {
+      const pageSize = 100;
+      let page = 1;
+      let all = [];
+      let total = Infinity;
+      while (all.length < total) {
+        const payload = await api(`/events?status=published&page=${page}&page_size=${pageSize}`);
+        const pageEvents = extractEvents(payload);
+        all = all.concat(pageEvents);
+        const meta = payload?.meta || payload?.pagination || {};
+        const parsedTotal = Number(meta.total ?? payload?.total);
+        if (Number.isFinite(parsedTotal)) total = parsedTotal;
+        else if (pageEvents.length < pageSize) total = all.length;
+        if (pageEvents.length === 0 || all.length >= total) break;
+        page += 1;
+      }
+      events = all.filter(e => e.status === "published" && Number(e.available_tickets) > 0);
+      renderEvents();
+      setConnection(true, "API доступен");
+      log("ok", `События загружены: ${all.length}, доступны для бронирования: ${events.length}.`);
+    } catch (error) {
+      setConnection(false, "Ошибка API");
+      log("error", `Не удалось загрузить события: ${error.message}`);
+      $("eventList").innerHTML = '<div class="empty">Не удалось получить события. Проверьте backend и повторите попытку.</div>';
+    } finally {
+      $("refreshBtn").disabled = running;
+    }
+  }
+
+  function renderEvents() {
+    $("eventCount").textContent = `${events.length} доступно`;
+    const list = $("eventList");
+    list.replaceChildren();
+    if (!events.length) {
+      list.innerHTML = '<div class="empty">Нет опубликованных событий с доступными билетами.</div>';
+      return;
+    }
+    events.forEach(event => {
+      const item = document.createElement("div");
+      item.className = "event";
+      const left = document.createElement("div");
+      const title = document.createElement("div");
+      title.className = "event-title"; title.textContent = event.title || "Без названия";
+      const meta = document.createElement("div");
+      meta.className = "event-meta";
+      meta.textContent = `Цена: ${Number(event.price_rub || 0).toLocaleString("ru-RU")} ₽ · Продано: ${event.sold_tickets ?? "—"} / ${event.ticket_quota ?? "—"}`;
+      left.append(title, meta);
+      const right = document.createElement("div");
+      right.className = "tickets" + (Number(event.available_tickets) < 5 ? " low" : "");
+      right.textContent = `${event.available_tickets} бил.`;
+      item.append(left, right);
+      list.append(item);
+    });
+  }
+
+  function updateStats() {
+    $("createdCount").textContent = stats.created;
+    $("errorCount").textContent = stats.errors;
+    $("cancelledCount").textContent = stats.cancelled;
+    $("remainingCount").textContent = Math.max(0, stats.target - stats.completed);
+    const pct = stats.target ? Math.round(stats.completed / stats.target * 100) : 0;
+    $("progressBar").style.width = pct + "%";
+    $("progressPercent").textContent = pct + "%";
+    $("progressText").textContent = `${stats.completed} из ${stats.target}`;
+  }
+
+  function uuidV4() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const h = [...bytes].map(b => b.toString(16).padStart(2, "0")).join("");
+    return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;
+  }
+
+  function randomInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function shuffled(items) {
+    const copy = [...items];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = randomInt(0, i);
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  async function createOne(minQty, maxQty) {
+    const candidates = shuffled(events.filter(e => Number(e.available_tickets) >= minQty));
+    if (!candidates.length) {
+      stats.errors++;
+      log("error", "Нет событий с остатком, достаточным даже для минимального количества билетов.");
+      return null;
+    }
+
+    for (const event of candidates) {
+      const available = Number(event.available_tickets);
+      const quantity = randomInt(minQty, Math.min(maxQty, available));
+      try {
+        const result = await api("/reservations", {
+          method: "POST",
+          headers: { "Idempotency-Key": uuidV4() },
+          body: JSON.stringify({ event_id: event.id, quantity })
+        });
+        if (result?.id) {
+          event.available_tickets = Math.max(0, available - quantity);
+          stats.created++;
+          log("ok", `Бронь ${result.id}: «${event.title}», билетов: ${quantity}, сумма: ${result.total_price_rub ?? "—"} ₽.`);
+          return result;
+        }
+        throw new Error("Сервер вернул успешный ответ без id бронирования.");
+      } catch (error) {
+        if (error.status === 409) {
+          event.available_tickets = 0;
+          log("warn", `Недостаточно билетов на событие «${event.title}» (409). Пробуем другое событие.`);
+          continue;
+        }
+        stats.errors++;
+        log("error", `Создание брони для «${event.title}»: ${error.status || "сеть"} — ${error.message}`);
+        return null;
+      }
+    }
+    stats.errors++;
+    log("error", "Не удалось создать бронь: подходящие события закончились или сервер отклонил запросы.");
+    return null;
+  }
+
+  async function cancelReservations(reservations, percent) {
+    const count = Math.round(reservations.length * percent / 100);
+    const selected = shuffled(reservations).slice(0, count);
+    log("info", `Этап отмены: выбрано ${count} из ${reservations.length} успешных броней (${percent}%).`);
+    for (const reservation of selected) {
+      try {
+        await api(`/reservations/${encodeURIComponent(reservation.id)}`, {
+          method: "PATCH",
+          body: JSON.stringify({ status: "cancelled" })
+        });
+        stats.cancelled++;
+        log("ok", `Бронирование ${reservation.id} отменено.`);
+      } catch (error) {
+        stats.errors++;
+        log("error", `Отмена брони ${reservation.id}: ${error.status || "сеть"} — ${error.message}`);
+      }
+      updateStats();
+    }
+  }
+
+  async function startGeneration() {
+    if (running) return;
+    const target = Number($("requestCount").value);
+    const minQty = Number($("quantityMin").value);
+    const maxQty = Number($("quantityMax").value);
+    const percent = Number($("cancelPercent").value);
+    if (!Number.isInteger(target) || target < 1 || target > 10000 ||
+        !Number.isInteger(minQty) || !Number.isInteger(maxQty) ||
+        minQty < 1 || maxQty < minQty || maxQty > 1000) {
+      log("error", "Проверьте параметры: запросы 1–10000, билеты — целые числа, max не меньше min.");
+      return;
+    }
+    if (!events.length) {
+      log("warn", "Сначала загрузите опубликованные события с доступными билетами.");
+      await loadEvents();
+      if (!events.length) return;
+    }
+
+    running = true;
+    stats = { created: 0, errors: 0, cancelled: 0, completed: 0, target };
+    const createdReservations = [];
+    $("startBtn").disabled = true;
+    $("refreshBtn").disabled = true;
+    $("runState").textContent = "Выполняется генерация";
+    updateStats();
+    log("info", `Старт: ${target} запросов, билеты ${minQty}–${maxQty}, отмена ${percent}%.`);
+
+    try {
+      for (let i = 0; i < target; i++) {
+        const reservation = await createOne(minQty, maxQty);
+        if (reservation) createdReservations.push(reservation);
+        stats.completed++;
+        updateStats();
+      }
+      $("runState").textContent = "Этап отмены";
+      await cancelReservations(createdReservations, percent);
+      log("info", `Генерация завершена. Создано: ${stats.created}, ошибок: ${stats.errors}, отменено: ${stats.cancelled}.`);
+      $("runState").textContent = "Завершено";
+      renderEvents();
+    } finally {
+      running = false;
+      $("startBtn").disabled = false;
+      $("refreshBtn").disabled = false;
+    }
+  }
+
+  $("startBtn").addEventListener("click", startGeneration);
+  $("refreshBtn").addEventListener("click", loadEvents);
+  $("clearBtn").addEventListener("click", () => {
+    logEntries = [];
+    $("log").innerHTML = '<div class="empty">Журнал очищен.</div>';
+    $("logCount").textContent = "0 записей";
+  });
+  $("cancelPercent").addEventListener("input", e => {
+    $("percentValue").textContent = e.target.value + "%";
+  });
+
+  loadEvents();
+  fetch("/health").then(r => setConnection(r.ok, r.ok ? "API доступен" : "Проверка API"))
+    .catch(() => setConnection(false, "API недоступен"));
+})();
+</script>
+</body>
+</html>
