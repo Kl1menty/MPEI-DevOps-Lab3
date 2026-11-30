@@ -1,69 +1,41 @@
 services:
   db:
     image: postgis/postgis:17-3.6
-    container_name: moscow-events-db
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-moscow_events}
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: moscow_events
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    networks:
-      - moscow-events-net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d moscow_events"]
       interval: 5s
       timeout: 5s
       retries: 20
-      start_period: 10s
-    restart: unless-stopped
 
   backend:
     image: ghcr.io/nelkor/moscow-events:latest
-    container_name: moscow-events-backend
     environment:
       PG_HOST: db
-      PG_PORT: "5432"
-      PG_DB_NAME: ${POSTGRES_DB:-moscow_events}
-      PG_USER_NAME: ${POSTGRES_USER:-postgres}
-      PG_USER_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      SEED_MODE: ${SEED_MODE:-sample}
+      PG_DB_NAME: moscow_events
+      PG_USER_NAME: postgres
+      PG_USER_PASSWORD: postgres
     depends_on:
       db:
         condition: service_healthy
-    networks:
-      - moscow-events-net
     healthcheck:
-      # The backend image is expected to contain Python (the application runtime).
-      test:
-        - CMD
-        - python
-        - -c
-        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/openapi.json', timeout=3)"
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/openapi.json', timeout=3)"]
       interval: 10s
       timeout: 5s
       retries: 20
-      start_period: 20s
-
-    restart: unless-stopped
 
   frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    container_name: moscow-events-frontend
+    build: ./frontend
+    ports:
+      - "8080:80"
     depends_on:
       backend:
         condition: service_healthy
-    ports:
-      - "${FRONTEND_PORT:-8080}:80"
-    networks:
-      - moscow-events-net
-    restart: unless-stopped
 
 volumes:
   postgres_data:
-
-networks:
-  moscow-events-net:
-    driver: bridge
