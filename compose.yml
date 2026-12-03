@@ -19,7 +19,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-  db:
+  db:21
     image: postgis/postgis:17-3.6-alpine
     environment:
       POSTGRES_DB: heatmap
